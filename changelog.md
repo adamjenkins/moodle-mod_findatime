@@ -3,13 +3,21 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.2.1] - 2026-11-10
 
 ### Changed
-- On the overlap map, times when every member is available (not "if need be") are blue instead of dark green, so
-  they stand out from the greens.
-- The activity's help text, README and listing describe its three uses: group work (especially with separate groups),
-  a whole course, and teachers planning together.
+- On the overlap map, heat level 6 (every member available, not "if need be") is blue (`#1565c0`, border `#0b3d78`,
+  white text) instead of dark green in `styles.css`, for both the map blocks and the colour key swatch, so it stands
+  out from the greens. The level formula (`\mod_findatime\output\heatmap::level()` and `amd/src/heatmap.js`) is
+  unchanged; only its comments are updated.
+- Strings `heathelp` ("blue times suit everybody") and `modulename_help` reworded: the help text describes the
+  activity's three uses, a whole course, group work (with separate groups, each group finds its own time), and
+  teachers planning together in a staff course or by allowing teacher roles `mod/findatime:respond`.
+- The README and the camp listing summary and description describe the same three uses; the listing screenshots
+  show the blue level.
+- New `access_test::test_teachers_collaborate()` (teacher roles allowed `mod/findatime:respond` can respond and
+  confirm, and the whole course is one pool); `required_test::test_levels()` adds cases showing blue needs every
+  member available, not "if need be".
 
 ## [0.2.0] - 2026-10-24
 
