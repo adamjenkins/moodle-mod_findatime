@@ -183,6 +183,49 @@ final class meetings_test extends \advanced_testcase {
     }
 
     /**
+     * With "any group member may confirm", a member who repeats confirm and cancel notifies the
+     * group at most once every RESEND_INTERVAL; the changes themselves still happen, and people
+     * with the confirm capability (teachers) are not limited.
+     */
+    public function test_member_notifications_rate_limited(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $DB->set_field('findatime', 'memberconfirm', 1, ['id' => $this->findatime->id]);
+        $this->findatime->memberconfirm = 1;
+        $studenta = (int)$this->users['a']->id;
+        $first = gmmktime(8, 0, 0, 10, 20, 2030);
+        $second = gmmktime(9, 0, 0, 10, 20, 2030);
+        $messages = $this->redirectMessages();
+
+        // The first confirmation by a member reaches the other member.
+        meetings::confirm($this->access(), $this->group->id, $first, '', $studenta, meetings::SOURCE_MANUAL, 'Spam 1');
+        $this->assertCount(1, $messages->get_messages());
+
+        // Repeating cancel and confirm straight away changes the meeting but sends nothing more.
+        $cancelled = meetings::cancel($this->access(), $this->group->id, $studenta);
+        $this->assertSame(meetings::STATUS_CANCELLED, (int)$cancelled->status);
+        $again = meetings::confirm($this->access(), $this->group->id, $second, '', $studenta, meetings::SOURCE_MANUAL, 'Spam 2');
+        $this->assertSame(meetings::STATUS_CONFIRMED, (int)$again->status);
+        $this->assertSame($second, (int)$again->timestart);
+        meetings::cancel($this->access(), $this->group->id, $studenta);
+        $this->assertCount(1, $messages->get_messages());
+
+        // Once the interval has passed, the member's next change is announced again.
+        $DB->set_field(
+            'findatime_meetings',
+            'timenotified',
+            time() - meetings::RESEND_INTERVAL - 1,
+            ['groupid' => $this->group->id]
+        );
+        meetings::confirm($this->access(), $this->group->id, $first, '', $studenta);
+        $this->assertCount(2, $messages->get_messages());
+
+        // A teacher is not limited: both members hear about the teacher's change at once.
+        meetings::confirm($this->access(), $this->group->id, $second, '', (int)$this->users['teacher']->id);
+        $this->assertCount(4, $messages->get_messages());
+    }
+
+    /**
      * Only a slot start with room for the whole meeting, in the future, can be confirmed.
      */
     public function test_confirm_validation(): void {

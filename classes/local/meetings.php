@@ -172,7 +172,7 @@ class meetings {
         $event->add_record_snapshot('findatime_meetings', $meeting);
         $event->trigger();
 
-        if ($notify) {
+        if ($notify && !self::notification_limited($access, $meeting, $actorid)) {
             self::notify($access, $meeting, 'meetingconfirmed', $actorid, $note);
             $meeting->timenotified = time();
             $DB->set_field('findatime_meetings', 'timenotified', $meeting->timenotified, ['id' => $meeting->id]);
@@ -213,8 +213,32 @@ class meetings {
         $event->add_record_snapshot('findatime_meetings', $meeting);
         $event->trigger();
 
-        self::notify($access, $meeting, 'meetingcancelled', $actorid);
+        if (!self::notification_limited($access, $meeting, $actorid)) {
+            self::notify($access, $meeting, 'meetingcancelled', $actorid);
+            $meeting->timenotified = time();
+            $DB->set_field('findatime_meetings', 'timenotified', $meeting->timenotified, ['id' => $meeting->id]);
+        }
         return $meeting;
+    }
+
+    /**
+     * Whether a confirmation or cancellation must not notify the group.
+     *
+     * True when the group was notified less than RESEND_INTERVAL seconds ago and the actor does
+     * not hold mod/findatime:confirm (a member acting through the "any group member may confirm"
+     * setting). Without this a member could repeat confirm and cancel to flood the group with
+     * messages. The change itself is still saved and shown on the activity page and calendar.
+     *
+     * @param access $access Access rules of the activity.
+     * @param \stdClass $meeting Meeting record.
+     * @param int $actorid Who acted (0 = the system).
+     * @return bool
+     */
+    protected static function notification_limited(access $access, \stdClass $meeting, int $actorid): bool {
+        if ($actorid <= 0 || has_capability('mod/findatime:confirm', $access->get_context(), $actorid)) {
+            return false;
+        }
+        return (int)($meeting->timenotified ?? 0) > time() - self::RESEND_INTERVAL;
     }
 
     /**

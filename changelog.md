@@ -3,6 +3,20 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Security
+- With `memberconfirm` on, a member could repeat confirm and cancel to send unlimited notifications (with their own
+  note) to the whole group, bypassing the `RESEND_INTERVAL` limit of "Send meeting details". `meetings::confirm()`
+  and `meetings::cancel()` now skip the group notification when the actor lacks `mod/findatime:confirm` and the
+  meeting's `timenotified` is less than `RESEND_INTERVAL` (10 minutes) ago; the change itself is still saved and
+  synced to the calendar. A cancellation that notifies now also sets `timenotified`. Holders of
+  `mod/findatime:confirm` (RISK_SPAM) are not limited. Test: `meetings_test::test_member_notifications_rate_limited()`.
+
+### Changed
+- `memberconfirm_help` says members can then change or cancel a time a teacher confirmed, and describes the
+  10-minute notification limit.
+
 ## [0.2.1] - 2026-11-10
 
 ### Changed

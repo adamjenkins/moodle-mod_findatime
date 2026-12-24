@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- When "Any group member may confirm" is on, a group member who confirms, changes or cancels the meeting time now notifies the group at most once every 10 minutes. This stops one member flooding the group with messages by repeating confirm and cancel. Their changes are still saved and shown on the activity page and in the calendar. Teachers (anyone with the "Confirm or cancel a group meeting" capability) are not limited.
+- The help for "Any group member may confirm" now says that members can then also change or cancel a time a teacher confirmed, and explains the 10-minute message limit.
+- No database changes.
+
 ## 0.2.1 (2026-11-10)
 
 - On the group overlap map, times that suit everybody are now blue instead of dark green, so they stand out clearly from the times that suit most people. A time is blue only when every member is available, not when some can come only "if need be".

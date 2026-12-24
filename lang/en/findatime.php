@@ -118,7 +118,9 @@ $string['meetingsconfirmed'] = 'Meetings';
 $string['meetingsconfirmedcount'] = '{$a->confirmed} of {$a->groups} confirmed';
 $string['meetingtime'] = 'Meeting time';
 $string['memberconfirm'] = 'Any group member may confirm';
-$string['memberconfirm_help'] = 'If enabled, any member of a group who can mark availability may also confirm or cancel the meeting time for their own group. Otherwise only people with the "Confirm or cancel a group meeting" capability, such as teachers, can.';
+$string['memberconfirm_help'] = 'If enabled, any member of a group who can mark availability may also confirm, change or cancel the meeting time for their own group, including a time a teacher has confirmed. Otherwise only people with the "Confirm or cancel a group meeting" capability, such as teachers, can.
+
+To stop members flooding their group with messages, the group is notified of a member\'s confirmation, change or cancellation at most once every 10 minutes; changes made in between are still saved and shown on the activity page and in the calendar.';
 $string['messagelocation'] = 'Location: {$a}';
 $string['messagemeetingcancelledbody'] = '{$a->by} cancelled the meeting of {$a->name}{$a->group} that was planned for {$a->time}.';
 $string['messagemeetingcancelledsubject'] = 'Meeting cancelled: {$a->name}';
