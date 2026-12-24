@@ -91,7 +91,10 @@ jobs:
 
       - name: Moodle Code Checker
         if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpcs --max-warnings 0
+        # The tests name what they cover with PHPUnit attributes, which the checker does not accept for Moodle 4.5.
+        run: >-
+          moodle-plugin-ci phpcs --max-warnings 0
+          ${{ matrix.moodle-branch == 'MOODLE_405_STABLE' && '--exclude moodle.PHPUnit.TestCaseCovers' || '' }}
 
       - name: Moodle PHPDoc Checker
         if: ${{ !cancelled() }}
