@@ -161,6 +161,8 @@ final class backup_restore_test extends \advanced_testcase {
         $meeting = meetings::get_current($restored->id, $newgroupid);
         $this->assertNotNull($meeting);
         $this->assertSame('Room 1', $meeting->location);
+        $original = $DB->get_record('findatime_meetings', ['findatimeid' => $this->findatime->id], '*', MUST_EXIST);
+        $this->assertSame((int)$original->announcedstart, (int)$meeting->announcedstart);
         $this->assertSame((int)$this->students['a']->id, (int)$meeting->usermodified);
 
         $events = $DB->get_records('event', ['modulename' => 'findatime', 'instance' => $restored->id]);

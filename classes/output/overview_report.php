@@ -79,6 +79,7 @@ class overview_report implements \renderable, \templatable {
                 'responded' => $responded,
                 'rate' => count($members) ? (int)round(100 * $responded / count($members)) : 0,
                 'viewurl' => (new \moodle_url('/mod/findatime/view.php', ['id' => $cm->id, 'group' => $groupid]))->out(false),
+                'timestart' => 0,
                 'confirmed' => false,
                 'cancelled' => false,
                 'noavailability' => false,
@@ -86,6 +87,7 @@ class overview_report implements \renderable, \templatable {
             ];
             if ($meeting && (int)$meeting->status === meetings::STATUS_CONFIRMED) {
                 $row['confirmed'] = true;
+                $row['timestart'] = (int)$meeting->timestart;
                 $row['meetingtime'] = userdate($meeting->timestart, $format, $usertz);
                 $row['location'] = format_text(
                     (string)$meeting->location,
@@ -118,6 +120,11 @@ class overview_report implements \renderable, \templatable {
 
         return [
             'groups' => $rows,
+            'table' => $rows ? overview_table::html(
+                $rows,
+                $this->access->uses_groups(),
+                new \moodle_url('/mod/findatime/overview.php', ['id' => $cm->id])
+            ) : '',
             'hasgroups' => !empty($rows),
             'usesgroups' => $this->access->uses_groups(),
             'totalmembers' => $totalmembers,

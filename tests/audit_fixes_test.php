@@ -217,6 +217,7 @@ final class audit_fixes_test extends \advanced_testcase {
             $this->assertTrue($slots->contains($slotstart));
         }
         $this->assertEquals(gmmktime(9, 0, 0, 11, 3, 2030), meetings::get_current($after->id, 0)->timestart);
+        $this->assertEquals(gmmktime(9, 0, 0, 11, 3, 2030), meetings::get_current($after->id, 0)->announcedstart);
         $this->assertSame(0, (int)$after->autoconfirmdone);
     }
 }

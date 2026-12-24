@@ -44,8 +44,8 @@ class backup_findatime_activity_structure_step extends backup_activity_structure
         $required = new backup_nested_element('required', ['id'], ['userid']);
         $meetings = new backup_nested_element('meetings');
         $meeting = new backup_nested_element('meeting', ['id'], [
-            'groupid', 'timestart', 'duration', 'location', 'status', 'source', 'usermodified', 'timenotified', 'timecreated',
-            'timemodified',
+            'groupid', 'timestart', 'duration', 'location', 'status', 'source', 'usermodified', 'timenotified',
+            'announcedstart', 'timecreated', 'timemodified',
         ]);
 
         $findatime->add_child($responses);

@@ -32,7 +32,8 @@ the group's shared availability decides the time.
 - **Confirming a meeting**: a teacher, or any group member when "Any group member may confirm" is
   enabled, confirms a time and an optional location or link. This creates a group calendar event and
   sends a notification to the group's members. The meeting can be moved or cancelled; the calendar
-  event follows.
+  event follows. Messages caused by a member (not a teacher) are limited to one confirmation or change
+  every 10 minutes, but a group that was told of a meeting is always told when it is cancelled.
 - **Colour-coded overlap map**: from red (nobody can come) through orange and yellow to green,
   and blue only when everybody is available, with a colour key. Each block shows its start and end time as a tooltip; clicking a
   block keeps its details shown (click it again to release, or another block to move).
@@ -49,7 +50,7 @@ the group's shared availability decides the time.
 - **Automatic confirmation**: optionally, at a chosen time, every group that has no meeting yet gets
   its most popular time confirmed. A meeting that someone confirmed or cancelled by hand is never
   changed.
-- **Teacher overview**: all groups with their response rate and meeting status.
+- **Teacher overview**: all groups with their response rate and meeting status, in a sortable table.
 - Groups and groupings (separate and visible groups), activity completion ("submitted availability"),
   course reset, backup and restore, the privacy API, events and the Moodle 5 course overview page.
 

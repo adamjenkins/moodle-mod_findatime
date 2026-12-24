@@ -112,7 +112,10 @@ $string['location_help'] = 'Where the meeting takes place: a room, an address or
 $string['markavailability'] = 'Mark availability';
 $string['meeting'] = 'Meeting';
 $string['meetingcancelled'] = 'The meeting was cancelled.';
+$string['meetingcancelledlimited'] = 'The meeting has been cancelled. The group was not messaged, because it was messaged less than {$a} ago.';
+$string['meetingconfirmedlimited'] = 'The meeting time has been confirmed. The group was not messaged, because it was messaged less than {$a} ago.';
 $string['meetingconfirmednotice'] = 'The meeting time has been confirmed and group members have been notified.';
+$string['meetingconfirmedsilently'] = 'The meeting time has been confirmed. Group members were not notified.';
 $string['meetingended'] = 'This meeting has taken place.';
 $string['meetingsconfirmed'] = 'Meetings';
 $string['meetingsconfirmedcount'] = '{$a->confirmed} of {$a->groups} confirmed';
@@ -120,9 +123,10 @@ $string['meetingtime'] = 'Meeting time';
 $string['memberconfirm'] = 'Any group member may confirm';
 $string['memberconfirm_help'] = 'If enabled, any member of a group who can mark availability may also confirm, change or cancel the meeting time for their own group, including a time a teacher has confirmed. Otherwise only people with the "Confirm or cancel a group meeting" capability, such as teachers, can.
 
-To stop members flooding their group with messages, the group is notified of a member\'s confirmation, change or cancellation at most once every 10 minutes; changes made in between are still saved and shown on the activity page and in the calendar.';
+To stop members flooding their group with messages, the group is notified of a member\'s confirmation or change at most once every 10 minutes; changes made in between are still saved and shown on the activity page and in the calendar. If the group has been told of a meeting, it is always told when that meeting is cancelled.';
 $string['messagelocation'] = 'Location: {$a}';
 $string['messagemeetingcancelledbody'] = '{$a->by} cancelled the meeting of {$a->name}{$a->group} that was planned for {$a->time}.';
+$string['messagemeetingcancelledmoved'] = 'It had since been moved to {$a}; that time is cancelled too.';
 $string['messagemeetingcancelledsubject'] = 'Meeting cancelled: {$a->name}';
 $string['messagemeetingconfirmedbody'] = '{$a->by} confirmed the meeting of {$a->name}{$a->group}: {$a->time} ({$a->duration}).';
 $string['messagemeetingconfirmedsubject'] = 'Meeting confirmed: {$a->name}';

@@ -162,4 +162,22 @@ final class access_test extends \advanced_testcase {
         $this->assertTrue($access->can_confirm($g1, $u['editingteacher']->id));
         $this->assertFalse($access->can_confirm($g2, $u['editingteacher']->id));
     }
+
+    /**
+     * With "any group member may confirm", members of a group outside the activity's grouping cannot confirm.
+     */
+    public function test_grouping_member_setting(): void {
+        global $DB;
+        [$access, $u, $g1, $g2] = $this->scenario(SEPARATEGROUPS, 1);
+        $cm = $access->get_cm();
+        $grouping = $this->getDataGenerator()->create_grouping(['courseid' => $cm->course]);
+        $this->getDataGenerator()->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $g1]);
+        $DB->set_field('course_modules', 'groupingid', $grouping->id, ['id' => $cm->id]);
+        rebuild_course_cache($cm->course, true);
+        $cm = get_fast_modinfo($cm->course)->get_cm($cm->id);
+        $access = new access($access->get_findatime(), $cm);
+
+        $this->assertTrue($access->can_confirm($g1, $u['a']->id));
+        $this->assertFalse($access->can_confirm($g2, $u['c']->id));
+    }
 }

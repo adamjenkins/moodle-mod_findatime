@@ -400,13 +400,13 @@ function findatime_shift_instance(stdClass $findatime, int $days): void {
         );
     }
     $rs->close();
-    foreach ($DB->get_records('findatime_meetings', ['findatimeid' => $findatime->id], '', 'id, timestart') as $meeting) {
-        $DB->set_field(
-            'findatime_meetings',
-            'timestart',
-            $slots::shift_civil_days((int)$meeting->timestart, $days, $tz),
-            ['id' => $meeting->id]
-        );
+    $meetings = $DB->get_records('findatime_meetings', ['findatimeid' => $findatime->id], '', 'id, timestart, announcedstart');
+    foreach ($meetings as $meeting) {
+        $meeting->timestart = $slots::shift_civil_days((int)$meeting->timestart, $days, $tz);
+        if ((int)$meeting->announcedstart) {
+            $meeting->announcedstart = $slots::shift_civil_days((int)$meeting->announcedstart, $days, $tz);
+        }
+        $DB->update_record('findatime_meetings', $meeting);
     }
 }
 

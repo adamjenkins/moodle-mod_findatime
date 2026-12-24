@@ -82,5 +82,18 @@ function xmldb_findatime_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026102401, 'findatime');
     }
 
+    if ($oldversion < 2026122400) {
+        // The start time the group was last told of, so that cancelling an announced meeting is always announced.
+        $table = new xmldb_table('findatime_meetings');
+        $field = new xmldb_field('announcedstart', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timenotified');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Confirmed meetings (status 1) whose group has been messaged count as announced.
+        $DB->execute('UPDATE {findatime_meetings} SET announcedstart = timestart WHERE status = 1 AND timenotified > 0');
+
+        upgrade_mod_savepoint(true, 2026122400, 'findatime');
+    }
+
     return true;
 }

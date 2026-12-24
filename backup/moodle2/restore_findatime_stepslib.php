@@ -171,6 +171,14 @@ class restore_findatime_activity_structure_step extends restore_activity_structu
         $data->location = clean_param((string)$data->location, PARAM_TEXT);
         $data->eventid = null;
         $data->timenotified = (int)($data->timenotified ?? 0);
+        if ($data->status === 2) {
+            $data->announcedstart = 0;
+        } else if (isset($data->announcedstart)) {
+            $data->announcedstart = (int)$data->announcedstart ? $this->shift((int)$data->announcedstart) : 0;
+        } else {
+            // A backup from before the field existed: as in the upgrade step, a messaged group knows the time.
+            $data->announcedstart = $data->timenotified ? $data->timestart : 0;
+        }
         // One meeting per group, as the plugin itself keeps it.
         if ($DB->record_exists('findatime_meetings', ['findatimeid' => $data->findatimeid, 'groupid' => $data->groupid])) {
             return;

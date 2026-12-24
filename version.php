@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_findatime';
-$plugin->version = 2026111000;
-$plugin->release = '0.2.1';
+$plugin->version = 2026122400;
+$plugin->release = '0.2.2';
 $plugin->maturity = MATURITY_BETA;
 // Moodle 4.5 LTS.
 $plugin->requires = 2024100700;

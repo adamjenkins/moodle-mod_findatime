@@ -63,6 +63,8 @@ class cancel_meeting extends external_api {
         $output = $PAGE->get_renderer('core');
         return [
             'status' => (int)$meeting->status,
+            'notice' => $meeting->notificationlimited
+                ? get_string('meetingcancelledlimited', 'findatime', format_time(meetings::RESEND_INTERVAL)) : '',
             'panelhtml' => $output->render_from_template('mod_findatime/meeting_panel', $panel->export_for_template($output)),
         ];
     }
@@ -75,6 +77,7 @@ class cancel_meeting extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'status' => new external_value(PARAM_INT, 'New meeting status (2 = cancelled)'),
+            'notice' => new external_value(PARAM_TEXT, 'Why the group was not messaged; empty when it was'),
             'panelhtml' => new external_value(PARAM_RAW, 'The refreshed meeting panel'),
         ]);
     }

@@ -3,7 +3,23 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-24
+
+### Fixed
+- Cancelling a meeting the group was told of is always announced. Before, a member's cancellation within
+  `RESEND_INTERVAL` (10 minutes) of the last message was silent, so the group kept a time that no longer existed. New
+  field `findatime_meetings.announcedstart` holds the start time the group was last told of (0 after a cancellation
+  message); `meetings::cancel()` always notifies when it is set and names that time, and the time the meeting was
+  moved to since. It cannot be used to flood: the next confirmation by a member is still limited. The field is backed up, restored and shifted with the course dates.
+- The notice after confirming says so when the group was not messaged ("Notify group members" unticked, or the
+  10-minute limit); it always said members had been notified. `mod_findatime_cancel_meeting` returns a `notice` for a
+  cancellation that was not announced.
+
+### Added
+- The teacher overview table can be sorted by group, response rate and meeting time
+  (`classes/output/overview_table.php`); the total is now below the table.
+- CI also runs on Moodle 4.5 (`MOODLE_405_STABLE`).
+- Test: members of a group outside the activity's grouping cannot confirm (`access_test::test_grouping_member_setting()`).
 
 ### Security
 - With `memberconfirm` on, a member could repeat confirm and cancel to send unlimited notifications (with their own
@@ -15,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 - `memberconfirm_help` says members can then change or cancel a time a teacher confirmed, and describes the
-  10-minute notification limit.
+  10-minute notification limit and that an announced meeting's cancellation is always announced.
 
 ## [0.2.1] - 2026-11-10
 

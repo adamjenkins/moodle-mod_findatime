@@ -180,7 +180,7 @@ class confirm_meeting extends \core_form\dynamic_form {
     }
 
     /**
-     * Confirm the meeting and return the refreshed meeting panel.
+     * Confirm the meeting and return the refreshed meeting panel, with a notice saying whether the group was messaged.
      *
      * @return array
      */
@@ -188,7 +188,7 @@ class confirm_meeting extends \core_form\dynamic_form {
         global $USER, $PAGE;
         $data = $this->get_data();
         $access = $this->get_access();
-        meetings::confirm(
+        $meeting = meetings::confirm(
             $access,
             $this->get_groupid(),
             (int)$data->timestart,
@@ -198,12 +198,19 @@ class confirm_meeting extends \core_form\dynamic_form {
             (string)($data->note ?? ''),
             !empty($data->notify)
         );
+        if (empty($data->notify)) {
+            $notice = get_string('meetingconfirmedsilently', 'findatime');
+        } else if ($meeting->notificationlimited) {
+            $notice = get_string('meetingconfirmedlimited', 'findatime', format_time(meetings::RESEND_INTERVAL));
+        } else {
+            $notice = get_string('meetingconfirmednotice', 'findatime');
+        }
         $panel = new \mod_findatime\output\meeting_panel($access, $this->get_groupid(), (int)$USER->id);
         $output = $PAGE->get_renderer('core');
-        return ['panelhtml' => $output->render_from_template(
-            'mod_findatime/meeting_panel',
-            $panel->export_for_template($output)
-        )];
+        return [
+            'notice' => $notice,
+            'panelhtml' => $output->render_from_template('mod_findatime/meeting_panel', $panel->export_for_template($output)),
+        ];
     }
 
     /**

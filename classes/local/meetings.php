@@ -99,6 +99,9 @@ class meetings {
     /**
      * Confirm (or re-confirm) the meeting of a group.
      *
+     * The returned record has an extra notificationlimited property: true when the group was
+     * not messaged because of the limit on members (see notification_limited()).
+     *
      * @param access $access Access rules of the activity.
      * @param int $groupid Group id.
      * @param int $timestart Meeting start; must start a run of slots long enough for the meeting.
@@ -142,6 +145,7 @@ class meetings {
             'groupid' => $groupid,
             'eventid' => null,
             'timenotified' => 0,
+            'announcedstart' => 0,
             'timecreated' => $now,
         ];
         $meeting->timestart = $timestart;
@@ -172,16 +176,22 @@ class meetings {
         $event->add_record_snapshot('findatime_meetings', $meeting);
         $event->trigger();
 
-        if ($notify && !self::notification_limited($access, $meeting, $actorid)) {
+        $limited = $notify && self::notification_limited($access, $meeting, $actorid);
+        if ($notify && !$limited) {
             self::notify($access, $meeting, 'meetingconfirmed', $actorid, $note);
-            $meeting->timenotified = time();
-            $DB->set_field('findatime_meetings', 'timenotified', $meeting->timenotified, ['id' => $meeting->id]);
+            self::set_announced($meeting, $timestart);
         }
+        $meeting->notificationlimited = $limited;
         return $meeting;
     }
 
     /**
      * Cancel the confirmed meeting of a group.
+     *
+     * The group is always told when it had been told of the meeting; the message names the time
+     * the group was told, even if the meeting was moved without a message since. Otherwise the
+     * limit on members applies (see notification_limited()), and the returned record's extra
+     * notificationlimited property is true when it stopped the message.
      *
      * @param access $access Access rules of the activity.
      * @param int $groupid Group id.
@@ -199,6 +209,7 @@ class meetings {
         if (self::has_ended($meeting)) {
             throw new \moodle_exception('errormeetingended', 'findatime');
         }
+        $announcedstart = (int)$meeting->announcedstart;
         $meeting->status = self::STATUS_CANCELLED;
         $meeting->usermodified = $actorid;
         $meeting->timemodified = time();
@@ -213,12 +224,34 @@ class meetings {
         $event->add_record_snapshot('findatime_meetings', $meeting);
         $event->trigger();
 
-        if (!self::notification_limited($access, $meeting, $actorid)) {
-            self::notify($access, $meeting, 'meetingcancelled', $actorid);
-            $meeting->timenotified = time();
-            $DB->set_field('findatime_meetings', 'timenotified', $meeting->timenotified, ['id' => $meeting->id]);
+        $limited = !$announcedstart && self::notification_limited($access, $meeting, $actorid);
+        if (!$limited) {
+            $announced = clone $meeting;
+            $announced->timestart = $announcedstart ?: (int)$meeting->timestart;
+            // Moved since without a message: name the time the calendar showed as well.
+            $announced->movedto = $announced->timestart !== (int)$meeting->timestart ? (int)$meeting->timestart : 0;
+            self::notify($access, $announced, 'meetingcancelled', $actorid);
+            self::set_announced($meeting, 0);
         }
+        $meeting->notificationlimited = $limited;
         return $meeting;
+    }
+
+    /**
+     * Record that the group has just been messaged, and which meeting time it now knows of.
+     *
+     * @param \stdClass $meeting Meeting record; updated too.
+     * @param int $announcedstart The start time in the message, or 0 for a cancellation.
+     */
+    protected static function set_announced(\stdClass $meeting, int $announcedstart): void {
+        global $DB;
+        $meeting->timenotified = time();
+        $meeting->announcedstart = $announcedstart;
+        $DB->update_record('findatime_meetings', (object)[
+            'id' => $meeting->id,
+            'timenotified' => $meeting->timenotified,
+            'announcedstart' => $announcedstart,
+        ]);
     }
 
     /**
@@ -228,6 +261,10 @@ class meetings {
      * not hold mod/findatime:confirm (a member acting through the "any group member may confirm"
      * setting). Without this a member could repeat confirm and cancel to flood the group with
      * messages. The change itself is still saved and shown on the activity page and calendar.
+     *
+     * cancel() does not ask when the group had been told of the meeting. That cannot be used to
+     * flood: the cancellation clears announcedstart, and the next confirmation is limited, so each
+     * interval sees at most one confirmation and its cancellation.
      *
      * @param access $access Access rules of the activity.
      * @param \stdClass $meeting Meeting record.
@@ -284,7 +321,6 @@ class meetings {
      * @throws \moodle_exception When there is no upcoming confirmed meeting, or details were sent too recently.
      */
     public static function send_details(access $access, int $groupid, int $actorid, string $note = ''): int {
-        global $DB;
         $meeting = self::get_current($access->get_findatime()->id, $groupid);
         if (!$meeting || (int)$meeting->status !== self::STATUS_CONFIRMED) {
             throw new \moodle_exception('errornomeeting', 'findatime');
@@ -296,7 +332,7 @@ class meetings {
             throw new \moodle_exception('errordetailsrecent', 'findatime', '', format_time(self::RESEND_INTERVAL));
         }
         $sent = self::notify($access, $meeting, 'meetingdetails', $actorid, $note);
-        $DB->set_field('findatime_meetings', 'timenotified', time(), ['id' => $meeting->id]);
+        self::set_announced($meeting, (int)$meeting->timestart);
         return $sent;
     }
 
@@ -357,6 +393,10 @@ class meetings {
                 ];
                 $subject = get_string('message' . $provider . 'subject', 'findatime', $a);
                 $body = get_string('message' . $provider . 'body', 'findatime', $a);
+                if (!empty($meeting->movedto)) {
+                    $movedto = userdate($meeting->movedto, get_string('strftimedaydatetime', 'langconfig'), $timezone);
+                    $body .= ' ' . get_string('messagemeetingcancelledmoved', 'findatime', $movedto);
+                }
                 if ($a->location !== '' && $provider !== 'meetingcancelled') {
                     $body .= "\n" . get_string('messagelocation', 'findatime', $a->location);
                 }

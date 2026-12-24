@@ -36,13 +36,16 @@ jobs:
 
     strategy:
       fail-fast: false
-      # version.php declares supported = [405, 503]. CI covers Moodle 5.2 and
-      # MOODLE_503_STABLE (both blocking; 5.3 needs PostgreSQL >= 17 and MariaDB
-      # >= 11.4 per its environment.xml block); 4.5 and 5.0 are checked locally before release. Each at its PHP floor and ceiling (8.3 and 8.4, from the
-      # branch's environment.xml and core's push.yml), with the two database
-      # engines alternating so both are exercised.
+      # version.php declares supported = [405, 503]. CI covers Moodle 4.5 LTS, 5.2 and
+      # MOODLE_503_STABLE (all blocking). Databases are each branch's minimum from its
+      # environment.xml: 4.5 needs PostgreSQL >= 13 and MariaDB >= 10.6.7, 5.3 needs
+      # PostgreSQL >= 17 and MariaDB >= 11.4. PHP is each branch's floor and ceiling
+      # (4.5: 8.1 and 8.3; 5.2 and 5.3: 8.3 and 8.4), with the two database engines
+      # alternating so both are exercised. 5.0 and 5.1 are not in the matrix.
       matrix:
         include:
+          - {moodle-branch: MOODLE_405_STABLE, php: '8.1', database: mariadb, mariadb-image: 'mariadb:10.6'}
+          - {moodle-branch: MOODLE_405_STABLE, php: '8.3', database: pgsql, pgsql-image: 'postgres:13'}
           - {moodle-branch: MOODLE_502_STABLE, php: '8.3', database: mariadb}
           - {moodle-branch: MOODLE_502_STABLE, php: '8.4', database: pgsql}
           - {moodle-branch: MOODLE_503_STABLE, php: '8.4', database: pgsql, pgsql-image: 'postgres:17', mariadb-image: 'mariadb:11.4'}
@@ -106,10 +109,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci mustache
 
-      # Not on MOODLE_503_STABLE: the committed amd/build bundles are built with
-      # the 5.2 toolchain, and each branch minifies differently.
+      # On MOODLE_502_STABLE only: the committed amd/build bundles are built with
+      # its toolchain, and each branch minifies differently.
       - name: Grunt
-        if: ${{ !cancelled() && matrix.moodle-branch != 'MOODLE_503_STABLE' }}
+        if: ${{ !cancelled() && matrix.moodle-branch == 'MOODLE_502_STABLE' }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
 
       - name: PHPUnit tests

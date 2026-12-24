@@ -57,10 +57,7 @@ const openConfirm = (cmid, groupid, timestart, trigger) => {
     });
     form.addEventListener(form.events.FORM_SUBMITTED, (e) => {
         replacePanel(e.detail.panelhtml);
-        getString('meetingconfirmednotice', 'mod_findatime').then((text) => {
-            Notification.addNotification({message: text, type: 'success'});
-            return null;
-        }).catch(Notification.exception);
+        Notification.addNotification({message: e.detail.notice, type: 'success'});
     });
     form.show();
 };
@@ -102,6 +99,9 @@ const cancelMeeting = (cmid, groupid) => {
         args: {cmid: cmid, groupid: groupid},
     }])[0]).then((result) => {
         replacePanel(result.panelhtml);
+        if (result.notice) {
+            Notification.addNotification({message: result.notice, type: 'info'});
+        }
         return null;
     }).catch((error) => {
         // Pressing Cancel in the dialogue rejects without an error object.

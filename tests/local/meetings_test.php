@@ -183,9 +183,9 @@ final class meetings_test extends \advanced_testcase {
     }
 
     /**
-     * With "any group member may confirm", a member who repeats confirm and cancel notifies the
-     * group at most once every RESEND_INTERVAL; the changes themselves still happen, and people
-     * with the confirm capability (teachers) are not limited.
+     * With "any group member may confirm", a member who repeats confirm and cancel sends the group
+     * at most one confirmation and its cancellation every RESEND_INTERVAL; the changes themselves
+     * still happen, and people with the confirm capability (teachers) are not limited.
      */
     public function test_member_notifications_rate_limited(): void {
         global $DB;
@@ -201,14 +201,19 @@ final class meetings_test extends \advanced_testcase {
         meetings::confirm($this->access(), $this->group->id, $first, '', $studenta, meetings::SOURCE_MANUAL, 'Spam 1');
         $this->assertCount(1, $messages->get_messages());
 
-        // Repeating cancel and confirm straight away changes the meeting but sends nothing more.
+        // The group was told of the meeting, so it is told that it is cancelled.
         $cancelled = meetings::cancel($this->access(), $this->group->id, $studenta);
         $this->assertSame(meetings::STATUS_CANCELLED, (int)$cancelled->status);
+        $this->assertCount(2, $messages->get_messages());
+
+        // Repeating confirm and cancel straight away changes the meeting but sends nothing more.
         $again = meetings::confirm($this->access(), $this->group->id, $second, '', $studenta, meetings::SOURCE_MANUAL, 'Spam 2');
         $this->assertSame(meetings::STATUS_CONFIRMED, (int)$again->status);
         $this->assertSame($second, (int)$again->timestart);
-        meetings::cancel($this->access(), $this->group->id, $studenta);
-        $this->assertCount(1, $messages->get_messages());
+        $this->assertTrue($again->notificationlimited);
+        $cancelled = meetings::cancel($this->access(), $this->group->id, $studenta);
+        $this->assertTrue($cancelled->notificationlimited);
+        $this->assertCount(2, $messages->get_messages());
 
         // Once the interval has passed, the member's next change is announced again.
         $DB->set_field(
@@ -218,11 +223,58 @@ final class meetings_test extends \advanced_testcase {
             ['groupid' => $this->group->id]
         );
         meetings::confirm($this->access(), $this->group->id, $first, '', $studenta);
-        $this->assertCount(2, $messages->get_messages());
+        $this->assertCount(3, $messages->get_messages());
 
         // A teacher is not limited: both members hear about the teacher's change at once.
         meetings::confirm($this->access(), $this->group->id, $second, '', (int)$this->users['teacher']->id);
-        $this->assertCount(4, $messages->get_messages());
+        $this->assertCount(5, $messages->get_messages());
+    }
+
+    /**
+     * A member who cancels a meeting the group has just been told of: the group is told, although it
+     * was messaged less than RESEND_INTERVAL ago.
+     */
+    public function test_cancelling_announced_meeting_is_announced(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $DB->set_field('findatime', 'memberconfirm', 1, ['id' => $this->findatime->id]);
+        $this->findatime->memberconfirm = 1;
+        $studenta = (int)$this->users['a']->id;
+        $messages = $this->redirectMessages();
+        $start = gmmktime(8, 0, 0, 10, 20, 2030);
+        meetings::confirm($this->access(), $this->group->id, $start, '', (int)$this->users['teacher']->id);
+        $this->assertCount(2, $messages->get_messages());
+        $messages->clear();
+
+        meetings::cancel($this->access(), $this->group->id, $studenta);
+        $sent = $messages->get_messages();
+        $this->assertSame(['meetingcancelled'], array_column($sent, 'eventtype'));
+        $this->assertSame((int)$this->users['b']->id, (int)$sent[0]->useridto);
+    }
+
+    /**
+     * The cancellation names the time the group was told, when a member has moved the meeting since
+     * without a message.
+     */
+    public function test_cancellation_names_announced_time(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $DB->set_field('findatime', 'memberconfirm', 1, ['id' => $this->findatime->id]);
+        $this->findatime->memberconfirm = 1;
+        $studenta = (int)$this->users['a']->id;
+        $messages = $this->redirectMessages();
+        $teacherid = (int)$this->users['teacher']->id;
+        meetings::confirm($this->access(), $this->group->id, gmmktime(8, 0, 0, 10, 20, 2030), '', $teacherid);
+        meetings::confirm($this->access(), $this->group->id, gmmktime(9, 0, 0, 10, 20, 2030), '', $studenta);
+        $messages->clear();
+
+        meetings::cancel($this->access(), $this->group->id, $studenta);
+        $sent = $messages->get_messages();
+        $this->assertCount(1, $sent);
+        // 08:00 UTC in New York, where student b is; the silent move was to 5:00 AM.
+        $this->assertStringContainsString('4:00 AM', $sent[0]->fullmessage);
+        // The calendar showed the new time, so that one is named too.
+        $this->assertStringContainsString('5:00 AM', $sent[0]->fullmessage);
     }
 
     /**
